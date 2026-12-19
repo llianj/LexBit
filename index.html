@@ -18,8 +18,8 @@
 <p>Cole um texto e leia do seu jeito, com régua e voz.</p>
 </div>
 <div class="grupo_acoes linha_topo">
-<button type="button" class="botao_suave" id="botao_info" aria-haspopup="dialog">Informações</button>
-<button type="button" class="botao_suave" id="botao_tema" aria-pressed="false">Tema escuro</button>
+<button type="button" class="botao_suave botao_icone" id="botao_info" aria-label="Informações" title="Informações" aria-haspopup="dialog"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7h.01"/></svg></button>
+<button type="button" class="botao_suave botao_icone" id="botao_tema" aria-label="Mudar para tema escuro" title="Mudar para tema escuro" aria-pressed="false"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486A9 9 0 1 1 11.514 3.015a7 7 0 0 0 9.471 9.471Z"/></svg></button>
 </div>
 </div>
 </header>
@@ -47,16 +47,17 @@
 <select id="fonte" class="seletor_curto">
 <option value="lexend">Lexend</option>
 <option value="atkinson">Atkinson Hyperlegible</option>
-<!-- <option value="opendyslexic">OpenDyslexic</option> ESSA POHA É PAGA QUAL O SENTIDO -->
+<option value="opendyslexic">OpenDyslexic</option> <!-- ESSA POHA É PAGA QUAL O SENTIDO -->
 <option value="verdana">Verdana</option>
 </select>
-<button type="button" class="botao_suave botao_icone" id="botao_tela_cheia" aria-label="Tela cheia" aria-pressed="false"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+<input type="file" id="entrada_arquivo" accept=".txt,.pdf,text/plain,application/pdf" hidden>
 </div>
 </div>
 <div class="barra_leitura">
 <button type="button" class="principal" id="botao_ler">Ler em voz alta</button>
 <button type="button" id="botao_parar">Parar</button>
 <button type="button" id="botao_regua" aria-pressed="false">Régua</button>
+<button type="button" id="botao_tela_cheia" aria-pressed="false">Tela cheia</button>
 <div class="velocidade">
 <div class="linha_rotulo"><label for="velocidade">Velocidade</label><output id="saida_velocidade"></output></div>
 <input type="range" id="velocidade" min="0.5" max="1.5" step="0.1">
@@ -82,15 +83,14 @@
 <p>Fontes mais abertas, mais espaço entre letras e linhas, régua de leitura e apoio de áudio ajudam muita gente. Por isso o LexBit tem esses recursos.</p>
 <p>Para saber mais, procure a Associação Brasileira de Dislexia.</p>
 <h3>Sobre o LexBit</h3>
-<ul>
-<li>Feito por Jullian Silva Gemaque</li>
-<li>Estudante de Ciência da Computação na UFOPA</li>
-<li>Eu também tenho dislexia</li>
-</ul>
+<p>O LexBit é uma ferramenta feita por mim Jullian Gemaque, um estudante de Ciencia da Computação na UFOPA; 
+    fiz a ferramenta para ajudar pessoas com dislexia, já que em geral, eu também tenho dislexia e sei como é difícil ler textos longos.
+</p><s></s>
 <div class="modal_rodape">
 <button type="button" class="principal" id="botao_fechar_modal">Fechar</button>
 </div>
 </dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 <script src="script.js" defer></script>
 </body>
 </html>

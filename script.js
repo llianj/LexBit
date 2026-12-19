@@ -1,4 +1,4 @@
-const amostra = "A dislexia muda o jeito de ler, não o quanto alguém é capaz.\n\nAqui você pode trocar a fonte e usar a régua para acompanhar uma linha de cada vez, ou ouvir o texto com a palavra atual destacada.\n\nClique em qualquer palavra para ouvir a leitura a partir dela.";
+const amostra = "";
 const fontes = {
   lexend: "'Lexend','Verdana',sans-serif",
   atkinson: "'Atkinson Hyperlegible','Verdana',sans-serif",
@@ -16,6 +16,34 @@ try {
 const estado = { texto: "", palavras: [], inicios: [], indice_ativo: -1, falando: false, pausado: false, fala: null, regua: false };
 let vozes = [];
 const el = (id) => document.getElementById(id);
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+async function extrair_texto_pdf(arquivo) {
+  const dados = new Uint8Array(await arquivo.arrayBuffer());
+  const pdf = await pdfjsLib.getDocument({ data: dados }).promise;
+  let texto = "";
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const pagina = await pdf.getPage(n);
+    const conteudo = await pagina.getTextContent();
+    let y_anterior = null;
+    for (const item of conteudo.items) {
+      if (!item.str) continue;
+      const y = item.transform[5];
+      const altura = item.height || Math.abs(item.transform[3]) || 12;
+      if (y_anterior !== null && Math.abs(y - y_anterior) > altura * 0.5) {
+        if (Math.abs(y - y_anterior) > altura * 1.8) texto += "\n";
+        else if (/\p{L}-$/u.test(texto) && /^\p{Ll}/u.test(item.str)) texto = texto.slice(0, -1);
+        else if (!/\s$/.test(texto)) texto += " ";
+      }
+      texto += item.str;
+      y_anterior = y;
+    }
+    texto += "\n";
+  }
+  return texto.replace(/[ \t]+\n/g, "\n").trim();
+}
 
 function salvar_config() {
   try { localStorage.setItem(chave_config, JSON.stringify(config)); } catch (erro) {}
@@ -47,13 +75,27 @@ function aplicar_config() {
 
 function aplicar_tema(tema) {
   document.documentElement.setAttribute("data_tema", tema);
-  el("botao_tema").setAttribute("aria-pressed", tema === "escuro" ? "true" : "false");
-  el("botao_tema").textContent = tema === "escuro" ? "Tema claro" : "Tema escuro";
+  const botao = el("botao_tema");
+  const destino = tema === "escuro" ? "claro" : "escuro";
+  botao.setAttribute("aria-pressed", tema === "escuro" ? "true" : "false");
+  botao.setAttribute("aria-label", "Mudar para tema " + destino);
+  botao.title = "Mudar para tema " + destino;
+  botao.innerHTML = tema === "escuro"
+    ? '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+    : '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486A9 9 0 1 1 11.514 3.015a7 7 0 0 0 9.471 9.471Z"/></svg>';
 }
 
 function tema_inicial() {
   if (config.tema) return config.tema;
   return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+}
+
+function nivelar_areas_texto() {
+  const entrada = el("entrada_texto");
+  entrada.style.marginTop = "";
+  if (window.matchMedia("(max-width: 860px)").matches) return;
+  const deslocamento = el("area_leitura").getBoundingClientRect().top - entrada.getBoundingClientRect().top;
+  entrada.style.marginTop = Math.max(0, deslocamento) + "px";
 }
 
 function renderizar(texto) {
@@ -283,7 +325,15 @@ document.addEventListener("keydown", (evento) => {
 el("entrada_arquivo").addEventListener("change", async (evento) => {
   const arquivo = evento.target.files[0];
   if (!arquivo) return;
-  const conteudo = await arquivo.text();
+  const eh_pdf = arquivo.type === "application/pdf" || /\.pdf$/i.test(arquivo.name);
+  let conteudo = "";
+  try {
+    conteudo = eh_pdf ? await extrair_texto_pdf(arquivo) : await arquivo.text();
+  } catch (erro) {
+    conteudo = "";
+  }
+  if (!conteudo.trim() && eh_pdf) conteudo = "Não encontrei texto neste PDF. Se ele for escaneado, vai precisar do OCR, que ainda não existe.";
+  evento.target.value = "";
   el("entrada_texto").value = conteudo;
   renderizar(conteudo.trim());
 });
@@ -338,11 +388,21 @@ el("botao_tema").addEventListener("click", () => {
   salvar_config();
 });
 
-window.addEventListener("resize", calcular_linhas);
+window.addEventListener("resize", () => {
+  calcular_linhas();
+  nivelar_areas_texto();
+});
 if (document.fonts) {
-  document.fonts.ready.then(calcular_linhas);
-  document.fonts.addEventListener("loadingdone", calcular_linhas);
+  document.fonts.ready.then(() => {
+    calcular_linhas();
+    nivelar_areas_texto();
+  });
+  document.fonts.addEventListener("loadingdone", () => {
+    calcular_linhas();
+    nivelar_areas_texto();
+  });
 }
+requestAnimationFrame(nivelar_areas_texto);
 
 window.addEventListener("beforeunload", () => {
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
